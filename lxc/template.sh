@@ -471,6 +471,18 @@ fix_audio() {
     "${LXC_ROOTFS}/etc/systemd/user/default.target.wants/wireplumber.service"
 }
 
+fix_networkmanager() {
+  # first disable NetworkManager wifi management
+  mkdir -p "${LXC_ROOTFS}/etc/NetworkManager/conf.d"
+  cat > "$(LXC_ROOTFS)/etc/NetworkManager/conf.d/99-disable-wifi.conf" <<'EOF'
+[keyfile]
+unmanaged-devices=type:wifi
+EOF
+  # now disable ModemManager to solve slow login with full rootfs targets
+  ln -sf /dev/null "${LXC_ROOTFS}/etc/systemd/system/dbus-org.freedesktop.ModemManager1.service"
+  ln -sf /dev/null "${LXC_ROOTFS}/etc/systemd/system/multi-user.target.wants/ModemManager.service"
+}
+
 create_build_dir
 unpack_metadata
 unpack_rootfs
@@ -481,6 +493,7 @@ add_base_config
 replace_template_vars
 fix_tty
 fix_audio
+fix_networkmanager
 
 display_creation_message
 
